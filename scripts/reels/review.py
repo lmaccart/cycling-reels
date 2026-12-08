@@ -276,6 +276,26 @@ def write_lessons(project: Project) -> None:
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
+def _growth_lines(g: dict) -> list[str]:
+    def n(v, fmt="{:.0f}"):
+        return "unknown" if v is None else fmt.format(v)
+
+    lines = ["## Reach and follower growth", "", "Both count: reach says who watched, follows say who stuck around for the rider. "
+             "Neither is weighted into the other. " + g["caveat"], ""]
+    if not g["reels"]:
+        return lines + ["- No reels posted in the window.", ""]
+    lines += ["| reel | day | reach | accounts engaged (account, that day) | followers that day | next day | follows per 1k reach |", "|---|---|---|---|---|---|---|"]
+    for r in g["reels"]:
+        shared = f" (shared day with {', '.join(r['sharedDayWith'])}; not credited to either)" if r["sharedDayWith"] else ""
+        per = "shared day" if r["sharedDayWith"] else n(r["followsPer1kReach"], "{:+.1f}") if r["followsPer1kReach"] is not None else "unknown"
+        lines.append(f"| {r['slug']} | {r['date']}{shared} | {n(r['reach'])} | {n(r['accountsEngaged'])} | {n(r['followerChange'], '{:+.0f}')} | "
+                     f"{n(r['nextDayChange'], '{:+.0f}')} (other reels live too) | {per} |")  # fmt: skip
+    lines += ["", f"- Top by reach: {', '.join(g['topByReach']) or 'none known'}.",
+              f"- Top by follows per 1k reach: {', '.join(g['topByFollowsPer1kReach']) or 'none known'} (only reels alone on their day, with known reach and follower data).",
+              "- A reel high on one list and low on the other is worth naming in strengths/weaknesses; small counts are noisy.", ""]
+    return lines
+
+
 def review(project: Project, *, week: str | None = None, close: bool = False,
            slugs: list[str] | None = None, notes: dict | None = None) -> dict:
     week = week_start(project, week)
@@ -301,13 +321,19 @@ def review(project: Project, *, week: str | None = None, close: bool = False,
                       "experiments": [{"id": e["id"], "group": group} for e in designs
                                       for group in ("test", "control") if slug in e[f"{group}Slugs"]],
                       "history": p.get("history", [])})
-    from .account import days as account_days, growth
+    from .account import days as account_days, growth, posted_reels, reel_growth
 
     results = experiment_results(project, evidence)
     questions = question_results(results)
     account = growth(account_days(project), since=(date.fromisoformat(week) - timedelta(days=7)).isoformat())
+    account_days_all = account_days(project)
+    window = (date.fromisoformat(week) - timedelta(days=7)).isoformat()
+    today = datetime.now(ZoneInfo(project.cfg("schedule", "timezone"))).date().isoformat()
+    reach = {r["slug"]: r.get("reach") for r in evidence["latest"]}
+    reel_rows = [{**r, "reach": reach.get(r["slug"])} for r in posted_reels(project) if window <= r["date"] <= today]
+    reels_growth = reel_growth(account_days_all, reel_rows)
     checkpoint = {"at": datetime.now(timezone.utc).isoformat(), "phase": "scheduling" if close else "planning", "audience": evidence,
-                  "account": account, "feedback": _feedback(project, week), "experiments": results, "questions": questions,
+                  "account": account, "reelGrowth": reels_growth, "feedback": _feedback(project, week), "experiments": results, "questions": questions,
                   "batch": batch, "notes": notes or {},
                   "schedulingComplete": bool(close and all(p["status"] in ("scheduled", "posted") and p["scheduledFor"] for p in batch))}
     path = project.root / "learning/reviews" / f"{week}.json"
@@ -341,6 +367,7 @@ def review(project: Project, *, week: str | None = None, close: bool = False,
         lines += ["", f"{len(open_questions)} questions are still waiting for data; the working limit is {MAX_OPEN_QUESTIONS}. Repeat an open one "
                   "(same `question`, new id, next week's slugs) or record it as dropped in the notes before registering a new question."]  # fmt: skip
     lines += ["", f"Use at least {MIN_GROUP} measured reels per group before review; that is a floor, not statistical proof.", ""]
+    lines += _growth_lines(reels_growth)
     for key in ("strengths", "weaknesses", "decisions", "proposals"):
         lines += [f"## {key.title()}", ""] + [f"- {s}" for s in (notes or {}).get(key, [])] + ([] if (notes or {}).get(key) else ["- Not recorded in this checkpoint; inspect earlier JSON checkpoints if present."]) + [""]
     if close:

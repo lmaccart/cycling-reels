@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 from helpers import TempProject
 from reels import cli
-from reels.account import days, growth, import_file, is_account_pull, parse_days, section
+from reels.account import day_changes, days, growth, reel_growth, import_file, is_account_pull, parse_days, section
 from reels.review import review
 from reels.util import ReelsError, write_json
 
@@ -92,6 +92,61 @@ class AccountTests(unittest.TestCase):
         import_file(self.t.project, self.pull([["14", None, None, "402", "11", day]]))
         self.assertEqual(review(self.t.project)["account"]["followers"], 14)
         self.assertIn("Followers: 14 on", next((self.t.root / "learning/reviews").glob("*.md")).read_text())
+
+
+class ReelGrowthTests(unittest.TestCase):
+    D = [{"date": "2026-12-01", "followers": 60, "engaged": 20}, {"date": "2026-12-02", "followers": 64, "engaged": 59},
+         {"date": "2026-12-03", "followers": None, "engaged": 5}, {"date": "2026-12-04", "followers": 70, "engaged": 8}]
+
+    def rows(self, reels):
+        return {r["slug"]: r for r in reel_growth(self.D, reels)["reels"]}
+
+    def test_per_1k_reach_is_post_day_change_over_reach(self):
+        r = self.rows([{"slug": "a", "date": "2026-12-02", "reach": 1290}])["a"]
+        self.assertEqual((r["followerChange"], r["accountsEngaged"]), (4, 59))
+        self.assertAlmostEqual(r["followsPer1kReach"], 4 / 1290 * 1000)
+
+    def test_missing_follower_data_is_unknown_not_zero(self):
+        got = self.rows([{"slug": "a", "date": "2026-12-03", "reach": 500}, {"slug": "b", "date": "2026-12-04", "reach": 500}])
+        self.assertIsNone(got["a"]["followerChange"])  # count unknown that day
+        self.assertIsNone(got["a"]["followsPer1kReach"])
+        self.assertIsNone(got["b"]["followerChange"])  # yesterday unknown, so no change is invented across the gap
+        self.assertIsNone(got["a"]["nextDayChange"])
+
+    def test_gained_and_lost_win_when_both_known(self):
+        self.assertEqual(day_changes([{"date": "2026-12-01", "gained": 5, "lost": 2}])["2026-12-01"], 3)
+        self.assertIsNone(day_changes([{"date": "2026-12-01", "gained": 5, "lost": None}])["2026-12-01"])
+
+    def test_shared_day_is_flagged_and_credited_to_neither(self):
+        got = self.rows([{"slug": "a", "date": "2026-12-02", "reach": 1000}, {"slug": "b", "date": "2026-12-02", "reach": 800}])
+        for slug, other in (("a", "b"), ("b", "a")):
+            self.assertEqual(got[slug]["sharedDayWith"], [other])
+            self.assertIsNone(got[slug]["followsPer1kReach"])
+            self.assertEqual(got[slug]["followerChange"], 4)  # the day's change is still shown
+        self.assertEqual(reel_growth(self.D, [{"slug": "a", "date": "2026-12-02", "reach": 1000}, {"slug": "b", "date": "2026-12-02", "reach": 800}])["topByFollowsPer1kReach"], [])
+
+    def test_zero_or_unknown_reach_has_no_rate(self):
+        got = self.rows([{"slug": "a", "date": "2026-12-02", "reach": 0}, {"slug": "b", "date": "2026-12-01", "reach": None}])
+        self.assertIsNone(got["a"]["followsPer1kReach"])
+        self.assertIsNone(got["b"]["followsPer1kReach"])
+
+    def test_rankings_stay_separate(self):
+        d = [{"date": "2026-12-01", "followers": 10}, {"date": "2026-12-02", "followers": 12}, {"date": "2026-12-03", "followers": 21}]
+        g = reel_growth(d, [{"slug": "big", "date": "2026-12-02", "reach": 1600}, {"slug": "small", "date": "2026-12-03", "reach": 900}])
+        self.assertEqual(g["topByReach"], ["big", "small"])
+        self.assertEqual(g["topByFollowsPer1kReach"], ["small", "big"])
+
+    def test_review_prints_both_measures(self):
+        t = TempProject(self)
+        write_json(t.root / "analytics/account/2026-12-05T000000.json", {"pulledAt": "2026-12-05T00:00:00Z", "fields": FIELDS,
+            "rows": [["60", None, None, "900", "20", "20261201"], ["64", None, None, "1290", "59", "20261202"]]})  # fmt: skip
+        write_json(t.root / "out/a/post.json", {"slug": "a", "status": "posted", "postDate": "2026-12-02", "caption": "a", "reelId": "a",
+                                                "file": "out/a/reel.mp4", "cover": "out/a/cover.jpg"})  # fmt: skip
+        review(t.project, week="2026-12-07")
+        md = (t.root / "learning/reviews/2026-12-07.md").read_text()
+        self.assertIn("## Reach and follower growth", md)
+        self.assertIn("| a | 2026-12-02 | unknown | 59 | +4 |", md)
+        self.assertIn("not proof the reel caused it", md)
 
 
 if __name__ == "__main__":

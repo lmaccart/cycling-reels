@@ -17,7 +17,7 @@ Performance never overrides approval, footage ownership, rights, privacy or fact
 4. Identify evidence-backed strengths, weaknesses and next actions across all three
    areas. Read the follower line in the review and the Account section of
    `out/PERFORMANCE.md` ([analytics.md](analytics.md#account-numbers)): watched reels that
-   add no followers is a weakness to name, not a success. Record missing footage and unresolved failures, not just successes. Save the
+   add no followers is a weakness to name, not a success. Follower growth is a goal alongside reach (the aim is a following for the rider's own personality, not just views), so the review's "Reach and follower growth" table shows both per reel (reach, follower change on the post day and next day, follows per 1k reach) and ranks them separately: name strengths and weaknesses against both, and don't merge them into one score. A shared posting day is credited to neither reel; unknown follower data is not zero. Record missing footage and unresolved failures, not just successes. Save the
    interpretation with `./reels review --file <notes.json>`; the CLI gathers evidence,
    but the planner interprets it without inventing observations or causes.
 5. Aim for five familiar approaches and two experimental reels in a seven-reel batch.

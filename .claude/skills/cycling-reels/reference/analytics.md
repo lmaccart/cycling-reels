@@ -29,7 +29,7 @@ The per-reel pull says whether a reel was watched. Whether the account is growin
 
 1. Call `getAnalyticsDataByMetrics` with the same `brandId` and dates and `metrics` = `["IGEV01","IGEV43","IGEV44","IGEV06","IGEV42"]`: followers, followers gained, followers lost, account reach, accounts engaged. Each row is those values in order and then the day as `YYYYMMDD`; days come back unordered.
 2. Save it as `{"pulledAt": "<ISO time now>", "fields": [<that list>], "rows": [<rows as returned>]}` and run `./reels stats import <file>`. A pull whose fields are all `IGEV…` is stored in `analytics/account/`, apart from the reel snapshots. A later pull replaces a day's values, but an unknown never erases a known one.
-3. `./reels stats` adds an **Account** section to `out/PERFORMANCE.md`: the latest follower count, and each day's account reach, accounts engaged and follower change beside the reel posted that day. `./reels review` records the count and its change over the last two weeks.
+3. `./reels stats` adds an **Account** section to `out/PERFORMANCE.md`: the latest follower count, and each day's account reach, accounts engaged and follower change beside the reel posted that day. `./reels review` records the count and its change over the last two weeks. It also adds a **Reach and follower growth** table per reel posted in that window: reach, accounts engaged that day (account-wide), follower change on the post day and the next day, and follows per 1,000 reach (post-day change / reach), with top-by-reach and top-by-follows/1k lists kept separate. Days with two reels are marked shared and credited to neither; missing follower data or zero reach gives unknown, never 0. A day's change is a description, not proof the reel caused it.
 
 Reading it:
 

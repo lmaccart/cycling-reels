@@ -10,7 +10,7 @@ beside the reel posted that day as a description, not as proof that the reel cau
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from .config import Project
@@ -115,6 +115,50 @@ def growth(all_days: list[dict], since: str | None = None) -> dict:
     first, last = known[0], known[-1]
     return {"followers": last["followers"], "asOf": last["date"], "from": first["date"],
             "change": last["followers"] - first["followers"] if len(known) > 1 else None, "knownDays": len(known)}  # fmt: skip
+
+
+def day_changes(all_days: list[dict]) -> dict[str, float | None]:
+    """Follower change per day: gained - lost when Metricool gave both, else today's count minus the
+    count from the previous calendar day. Anything else is None (unknown, never zero)."""
+    by_day = {d["date"]: d for d in all_days}
+    out: dict[str, float | None] = {}
+    for day, d in by_day.items():
+        change = None
+        if d.get("gained") is not None and d.get("lost") is not None:
+            change = d["gained"] - d["lost"]
+        elif d.get("followers") is not None:
+            before = by_day.get((datetime.strptime(day, "%Y-%m-%d").date() - timedelta(days=1)).isoformat(), {}).get("followers")
+            change = d["followers"] - before if before is not None else None
+        out[day] = change
+    return out
+
+
+def reel_growth(all_days: list[dict], reels: list[dict]) -> dict:
+    """Reach and follower growth side by side for reels `{"slug", "date", "reach"}` (reach may be None).
+
+    A day's follower change is attributed to a reel only when it is the one reel posted that day;
+    a shared day is flagged and gets no per-reel number. Follows per 1,000 reach is the post-day
+    change over reach, None when either is unknown or reach is 0. Nothing is weighted or combined:
+    the two rankings stay separate. The day's change is a description, not proof the reel caused it."""
+    changes = day_changes(all_days)
+    by_day = {d["date"]: d for d in all_days}
+    count: dict[str, list[str]] = {}
+    for r in reels:
+        count.setdefault(r["date"], []).append(r["slug"])
+    rows = []
+    for r in sorted(reels, key=lambda r: (r["date"], r["slug"])):
+        day = r["date"]
+        nxt = (datetime.strptime(day, "%Y-%m-%d").date() + timedelta(days=1)).isoformat()
+        shared = [s for s in count[day] if s != r["slug"]]
+        change = changes.get(day)
+        reach = r.get("reach")
+        per_1k = change / reach * 1000 if change is not None and not shared and reach else None
+        rows.append({"slug": r["slug"], "date": day, "reach": reach, "accountsEngaged": by_day.get(day, {}).get("engaged"),
+                     "followerChange": change, "nextDayChange": changes.get(nxt), "sharedDayWith": shared,
+                     "followsPer1kReach": per_1k})  # fmt: skip
+    top = lambda key: [r["slug"] for r in sorted((r for r in rows if r[key] is not None), key=lambda r: -r[key])[:3]]  # noqa: E731
+    return {"reels": rows, "topByReach": top("reach"), "topByFollowsPer1kReach": top("followsPer1kReach"),
+            "caveat": "A day's follower change is a description, not proof the reel caused it; unknown is not zero."}
 
 
 def _n(v: float | None, sign: bool = False) -> str:
