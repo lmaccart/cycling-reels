@@ -274,12 +274,15 @@ def _base_schema() -> dict[str, Any]:
                        fields=[
                             _field("text", "Text", "/hook/text", "text"),
                             _field("size", "Size", "/hook/size", "enum", default="normal",
-                                   choices=["normal", "big"]),
+                                   choices=["normal", "big", "small"]),
                            _field("seconds", "Duration", "/hook/seconds", "timing", min=0,
                                   timingDomain="reel_seconds", unit="s",
                                   defaultSource="render.hookSeconds plus text length"),
                            _field("position", "Position", "/hook/position", "enum", default="top",
                                   choices=["top", "center"]),
+                           _field("y", "Height (centre, 0 top – 1 bottom)", "/hook/y", "number", min=0.05, max=0.95),
+                           _field("weight", "Weight", "/hook/weight", "enum", default="bold",
+                                  choices=["bold", "regular"]),
                            _field("style", "Style", "/hook/style", "enum", choices=["light", "dark", "plain"]),
                        ]),
                 _field("endCard", "End card", "/endCard", "group", default=False,
@@ -472,10 +475,12 @@ def _base_schema() -> dict[str, Any]:
     targets["hook"] = _target("Opening hook", "/hook", [
         _group("content", "Hook", [
             _field("text", "Text", "/hook/text", "text"),
-            _field("size", "Size", "/hook/size", "enum", default="normal", choices=["normal", "big"]),
+            _field("size", "Size", "/hook/size", "enum", default="normal", choices=["normal", "big", "small"]),
             _field("seconds", "Duration", "/hook/seconds", "timing", min=0,
                    timingDomain="reel_seconds", unit="s", defaultSource="render.hookSeconds plus text length"),
             _field("position", "Position", "/hook/position", "enum", default="top", choices=["top", "center"]),
+            _field("y", "Height (centre, 0 top – 1 bottom)", "/hook/y", "number", min=0.05, max=0.95),
+            _field("weight", "Weight", "/hook/weight", "enum", default="bold", choices=["bold", "regular"]),
             _field("style", "Style", "/hook/style", "enum", choices=["light", "dark", "plain"]),
         ]),
     ])

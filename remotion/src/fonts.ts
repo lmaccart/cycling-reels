@@ -1,4 +1,5 @@
 import { cancelRender, continueRender, delayRender } from 'remotion';
+import w400 from '@fontsource/tiktok-sans/files/tiktok-sans-latin-400-normal.woff2';
 import w500 from '@fontsource/tiktok-sans/files/tiktok-sans-latin-500-normal.woff2';
 import w600 from '@fontsource/tiktok-sans/files/tiktok-sans-latin-600-normal.woff2';
 import w700 from '@fontsource/tiktok-sans/files/tiktok-sans-latin-700-normal.woff2';
@@ -17,6 +18,7 @@ export const WOODTYPE = 'Rye, Georgia, serif';
 export const FELL = 'FellEnglish, Georgia, serif';
 
 const faces = [
+  new FontFace('ReelSans', `url(${w400}) format('woff2')`, { weight: '400' }),
   new FontFace('ReelSans', `url(${w500}) format('woff2')`, { weight: '500' }),
   new FontFace('ReelSans', `url(${w600}) format('woff2')`, { weight: '600' }),
   new FontFace('ReelSans', `url(${w700}) format('woff2')`, { weight: '700' }),

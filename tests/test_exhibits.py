@@ -178,6 +178,35 @@ class ExhibitTests(unittest.TestCase):
         self.assertNotIn("size", hook)
         self.assertTrue(any("size 'huge' unknown" in w for w in b["warnings"]))
 
+    def test_small_regular_hook_placed_by_height(self):
+        self.extra = {"hook": {"text": "houston sunsets >>", "size": "small", "weight": "regular", "y": 0.25}}
+        self.addCleanup(setattr, self, "extra", {})
+        b = self.built([{"image": "vo2-study", "at": 4.0, "for": 1.0, "x": 0.5, "y": 0.8, "width": 0.4}])
+        hook = b["props"]["hook"]
+        self.assertEqual((hook["size"], hook["weight"], hook["y"]), ("small", 400, 0.25))
+        self.assertNotIn("offsetTop", hook)
+        top, bottom = exhibits._band(hook, "hook")
+        self.assertAlmostEqual((top + bottom) / 2, 480)
+
+    def test_a_hook_placed_by_height_still_moves_off_an_exhibit(self):
+        self.extra = {"hook": {"text": "houston sunsets >>", "y": 0.25}}
+        self.addCleanup(setattr, self, "extra", {})
+        b = self.built([{"image": "vo2-study", "at": 0.0, "for": 5.0, "x": 0.5, "y": 0.25, "width": 0.9}])
+        hook = b["props"]["hook"]
+        self.assertNotIn("y", hook)
+        self.assertEqual(hook["position"], "top")
+        self.assertNotIn("weight", hook)
+
+    def test_bad_hook_weight_and_y_warn(self):
+        self.extra = {"hook": {"text": "legs said no", "weight": "thin", "y": 1.5}}
+        self.addCleanup(setattr, self, "extra", {})
+        b = self.built([{"image": "vo2-study", "at": 4.0, "for": 1.0, "x": 0.5, "y": 0.5, "width": 0.4}])
+        hook = b["props"]["hook"]
+        self.assertNotIn("weight", hook)
+        self.assertNotIn("y", hook)
+        self.assertTrue(any("weight 'thin' unknown" in w for w in b["warnings"]))
+        self.assertTrue(any("hook: y 1.5" in w for w in b["warnings"]))
+
     def test_text_with_nowhere_to_go_is_reported(self):
         beats = [{"text": "the whole frame is taken", "startFrame": 0, "endFrame": 60, "position": "center"}]
         full = [{"props": {"startFrame": 0, "endFrame": 90, "x": 540, "y": 880, "width": 900, "height": 1250}}]

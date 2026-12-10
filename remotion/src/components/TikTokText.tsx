@@ -32,7 +32,10 @@ export const TikTokText: React.FC<{
           lineHeight: lineHeight ?? 1.22,
           color: '#fff',
           // the outline stops growing past normal text sizes, so big text stays white, not black-rimmed
-          WebkitTextStroke: `${Math.max(2, Math.round(Math.min(fontSize, 90) * 0.07))}px rgba(0,0,0,0.85)`,
+          // regular-weight text gets a hairline so it doesn't read as bold
+          WebkitTextStroke: weight < 600
+            ? `${Math.max(1, Math.round(Math.min(fontSize, 90) * 0.03))}px rgba(0,0,0,0.6)`
+            : `${Math.max(2, Math.round(Math.min(fontSize, 90) * 0.07))}px rgba(0,0,0,0.85)`,
           paintOrder: 'stroke fill',
           textShadow: '0 2px 10px rgba(0,0,0,0.35)',
           whiteSpace: 'pre-wrap',

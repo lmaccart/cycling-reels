@@ -44,7 +44,8 @@ FITS = ("cover", "blurfill")
 MOTIONS = ("none", "zoom-in", "zoom-out", "pan-left", "pan-right", "pan-up", "pan-down")
 POSITIONS = ("top", "center", "lower")
 HOOK_POSITIONS = ("top", "center")
-HOOK_SIZES = ("normal", "big")
+HOOK_SIZES = ("normal", "big", "small")
+HOOK_WEIGHTS = {"bold": None, "regular": 400}
 STYLES = ("light", "dark", "plain")
 TRANSITIONS = ("cut", "fade")
 _EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-➿]")
@@ -1380,8 +1381,20 @@ def _build(project: Project, plan: dict, *, timing_only: bool = False,
             "style": _style(hook.get("style"), default_style, warnings, "hook"),
             "position": pos,
         }
+        if size in ("big", "small"):
+            hook_props["size"] = size
+        weight = hook.get("weight") or "bold"
+        if weight not in HOOK_WEIGHTS:
+            warnings.append(f"hook: weight {weight!r} unknown — using 'bold'")
+        elif HOOK_WEIGHTS[weight] and size != "big":
+            hook_props["weight"] = HOOK_WEIGHTS[weight]
+        if hook.get("y") is not None:
+            y = hook["y"]
+            if isinstance(y, (int, float)) and not isinstance(y, bool) and 0.05 <= y <= 0.95:
+                hook_props["y"] = float(y)  # the text's centre, as a fraction of the frame height from the top
+            else:
+                warnings.append(f"hook: y {y!r} must be a number from 0.05 to 0.95 — using position {pos!r}")
         if size == "big":
-            hook_props["size"] = "big"
             if words > 6:
                 warnings.append("hook: a big hook fills the frame — keep it to a few words")
         if words > 12:
@@ -1424,7 +1437,7 @@ def _build(project: Project, plan: dict, *, timing_only: bool = False,
 
     bars = progress_bars(project, segs, total, fps, limit, warnings)
     errors += clashes(bars, stats, routes, fps)
-    if hook_props and hook_props["position"] == "top":
+    if hook_props and hook_props["position"] == "top" and "y" not in hook_props:
         top = top_offset(hook_props, stats, routes, bars)
         if top:
             hook_props["offsetTop"] = top

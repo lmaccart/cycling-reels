@@ -691,6 +691,8 @@ def _band(item: dict, kind: str) -> tuple[float, float]:
         bottom = 1920 - item.get("offsetBottom", 1920 - CAPTION_BOTTOM)
         return bottom - _lines(text) * LINE, bottom
     hgt = _lines(item["text"]) * LINE + 12
+    if item.get("y") is not None:  # a hook placed by height: centred on that line
+        return item["y"] * 1920 - hgt / 2, item["y"] * 1920 + hgt / 2
     pos = item.get("position")
     if pos == "center":
         return 960 - hgt / 2, 960 + hgt / 2
@@ -737,6 +739,7 @@ def make_room(exhibits: list[dict], hook: dict | None, beats: list[dict], pages:
         if kind == "caption":
             item["offsetBottom"] = int(round(1920 - bottom))
         else:
+            item.pop("y", None)
             item["position"] = "top"
             item["offsetTop"] = int(round(top))
         obstacles.append((item["startFrame"], item["endFrame"], top, bottom, item.get("ownerSegmentIndex")))

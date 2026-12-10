@@ -51,7 +51,9 @@ class InspectorSchemaTests(unittest.TestCase):
     def test_latest_main_hook_and_decorative_exhibit_controls_are_typed(self):
         schema = inspector_schema()
         by_path = {field["path"]: field for field in fields(schema)}
-        self.assertEqual(by_path["/hook/size"]["choices"], ["normal", "big"])
+        self.assertEqual(by_path["/hook/size"]["choices"], ["normal", "big", "small"])
+        self.assertEqual(by_path["/hook/weight"]["choices"], ["bold", "regular"])
+        self.assertEqual((by_path["/hook/y"]["min"], by_path["/hook/y"]["max"]), (0.05, 0.95))
         for path in ("/exhibits/{index}/safeArea", "/segments/{index}/exhibits/{item}/safeArea"):
             self.assertEqual(by_path[path]["type"], "boolean")
             self.assertTrue(by_path[path]["default"])
