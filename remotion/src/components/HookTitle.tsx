@@ -11,9 +11,13 @@ export const HookTitle: React.FC<{ hook: Hook }> = ({ hook }) => {
   const dur = hook.endFrame - hook.startFrame;
   const anim = useEntrance(dur, { enter: hook.startFrame > 0 });
   const big = hook.size === 'big';
-  const fontSize = big ? 168 : hook.text.length > 70 ? 52 : hook.text.length > 42 ? 58 : 64;
+  const small = hook.size === 'small';
+  const fontSize = big ? 168 : small ? (hook.text.length > 42 ? 40 : 46)
+    : hook.text.length > 70 ? 52 : hook.text.length > 42 ? 58 : 64;
   const placement: React.CSSProperties =
-    hook.position === 'center'
+    hook.y != null
+      ? { justifyContent: 'flex-start' }
+      : hook.position === 'center'
       ? { justifyContent: 'center' }
       : { justifyContent: 'flex-start', paddingTop: hook.offsetTop ?? 420 };
   if (big) {
@@ -41,11 +45,21 @@ export const HookTitle: React.FC<{ hook: Hook }> = ({ hook }) => {
       </AbsoluteFill>
     );
   }
-  return (
-    <AbsoluteFill style={{ alignItems: 'center', ...placement }}>
-      <div style={anim}>
-        <TikTokText text={hook.text} textStyle={hook.style} fontSize={fontSize} maxWidth={880} />
-      </div>
-    </AbsoluteFill>
+  const text = (
+    <div style={anim}>
+      <TikTokText text={hook.text} textStyle={hook.style} fontSize={fontSize} maxWidth={880} weight={hook.weight} />
+    </div>
   );
+  if (hook.y != null) {
+    // placed by height: the text's centre sits on that line of the frame
+    return (
+      <AbsoluteFill>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: `${hook.y * 100}%`, transform: 'translateY(-50%)',
+                      display: 'flex', justifyContent: 'center' }}>
+          {text}
+        </div>
+      </AbsoluteFill>
+    );
+  }
+  return <AbsoluteFill style={{ alignItems: 'center', ...placement }}>{text}</AbsoluteFill>;
 };

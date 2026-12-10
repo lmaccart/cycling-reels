@@ -206,8 +206,12 @@ export type Hook = {
   style: TextStyle;
   position: 'top' | 'center';
   offsetTop?: number;
-  /** 'big' = a statement hook: huge, one line per line break, on top of everything */
-  size?: 'normal' | 'big';
+  /** 'big' = a statement hook: huge, one line per line break, on top of everything; 'small' = quiet caption-size text */
+  size?: 'normal' | 'big' | 'small';
+  /** Font weight; absent = bold (700). */
+  weight?: number;
+  /** Centre of the text as a fraction of the frame height from the top; overrides position. */
+  y?: number;
 };
 
 export type EndCard = { handle: string; cta: string; startFrame: number; endFrame: number; style: TextStyle };
