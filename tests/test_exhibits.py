@@ -335,6 +335,16 @@ class ExhibitTests(unittest.TestCase):
         c = b["props"]["exhibits"][0]["chart"]
         self.assertEqual((c["yMin"], [t["label"] for t in c["xTicks"]]), (0.0, ["sep", "oct", "nov"]))
 
+    def test_chart_with_a_fixed_axis(self):
+        b = self.built([{"chart": {"type": "bar", "values": [314, 311, 307], "labels": ["1", "2", "3"],
+                                   "unit": "W", "yMin": 200, "yMax": 350}, "for": 3}])  # fmt: skip
+        c = b["props"]["exhibits"][0]["chart"]
+        self.assertEqual((c["yMin"], c["yMax"]), (200.0, 350.0))
+        self.assertEqual([t["label"] for t in c["yTicks"]], ["200", "250", "300", "350"])
+        self.assertIn("fall outside", self.problems([{"chart": {"type": "bar", "values": [150, 300], "yMin": 200, "yMax": 350}}]))
+        self.assertIn("must be below", self.problems([{"chart": {"values": [1, 2], "yMin": 5, "yMax": 5}}]))
+        self.assertIn("must be numbers", self.problems([{"chart": {"values": [1, 2], "yMin": "low"}}]))
+
     def test_chart_of_the_users_own_strava_ride(self):
         from reels.library import load_asset, save_asset
 

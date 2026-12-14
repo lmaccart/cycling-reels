@@ -67,6 +67,7 @@ Captions, the hook and text beats that would sit on an exhibit move to the neare
 | `points` / `values` + `labels` | Numbers the user gave |
 | `data` | `strava:power`, `strava:hr`, `strava:speed`, `strava:cadence` from the ride linked to the clip under it (or `"ride": "<id>"`); `from`/`to` = minutes into the ride; `smooth` = seconds (power 30) |
 | `title`, `unit`, `xLabel` | Shown; Strava charts fill them in |
+| `yMin`, `yMax` | Fixed value axis ("bottom 200 W, top 350 W") so small differences show; bars then start at `yMin`. Every value must fit inside |
 | `mark` | One labelled point: `{"x": …, "label": "…"}` |
 | `theme`, `color`, `aspect`, `draw` | `light`/`dark` (dark uses the brand accent), series colour, width/height (1.25), `false` = no draw-on |
 
