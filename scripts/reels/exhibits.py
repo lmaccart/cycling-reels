@@ -299,9 +299,25 @@ def chart_props(project: Project, c: Any, sg: Any, errors: list[str], where: str
         return None
 
     lo, hi = min(ys), max(ys)
-    base = 0.0 if (kind == "bar" or c.get("zero") or lo >= 0 and lo <= 0.35 * hi) else lo
-    y_ticks = _ticks(min(base, lo), hi)
-    y_min, y_max = min(base, lo, y_ticks[0]), max(hi, y_ticks[-1])
+    if c.get("yMin") is not None or c.get("yMax") is not None:
+        # A fixed axis ("bottom 200 W, top 350 W"), so small differences between bars show.
+        try:
+            y_min = float(c["yMin"]) if c.get("yMin") is not None else min(0.0, lo)
+            y_max = float(c["yMax"]) if c.get("yMax") is not None else hi
+        except (TypeError, ValueError):
+            errors.append(f"{where}: chart yMin/yMax must be numbers")
+            return None
+        if y_min >= y_max:
+            errors.append(f"{where}: chart yMin must be below yMax")
+            return None
+        if lo < y_min or hi > y_max:
+            errors.append(f"{where}: chart values {_fmt(lo)}–{_fmt(hi)} fall outside yMin/yMax {_fmt(y_min)}–{_fmt(y_max)}")
+            return None
+        y_ticks = _ticks(y_min, y_max)
+    else:
+        base = 0.0 if (kind == "bar" or c.get("zero") or lo >= 0 and lo <= 0.35 * hi) else lo
+        y_ticks = _ticks(min(base, lo), hi)
+        y_min, y_max = min(base, lo, y_ticks[0]), max(hi, y_ticks[-1])
     out: dict[str, Any] = {
         "type": kind, "theme": theme, "title": title, "unit": unit, "xLabel": x_label, "source": source,
         "xs": xs, "ys": ys, "yMin": y_min, "yMax": y_max,
