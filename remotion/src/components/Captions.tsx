@@ -1,10 +1,13 @@
 import React from 'react';
 import { AbsoluteFill, interpolate, useCurrentFrame } from 'remotion';
 import { TEXT } from '../fonts';
-import type { Brand, CaptionPage } from '../types';
+import type { Brand, CaptionPage, CaptionWord } from '../types';
 import { TikTokText } from './TikTokText';
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
+
+// What goes before word i: a no-break space after a word that shouldn't end a line.
+const gap = (words: CaptionWord[], i: number) => (i === 0 ? '' : words[i - 1].keep ? '\u00a0' : ' ');
 
 // Speech captions from the transcript, in the lower third.
 // native: the whole phrase in plain white, the way TikTok's auto-captions look.
@@ -38,13 +41,13 @@ export const Captions: React.FC<{ pages: CaptionPage[]; brand: Brand }> = ({ pag
           >
             {page.words.map((w, i) => (
               <React.Fragment key={i}>
-                {i > 0 ? ' ' : null}
+                {gap(page.words, i)}
                 <span style={{ color: frame >= w.startFrame && frame < w.endFrame ? brand.accent : '#fff' }}>{w.text}</span>
               </React.Fragment>
             ))}
           </div>
         ) : (
-          <TikTokText text={page.words.map((w) => w.text).join(' ')} textStyle="plain" fontSize={fontSize} maxWidth={860} />
+          <TikTokText text={page.words.map((w, i) => gap(page.words, i) + w.text).join('')} textStyle="plain" fontSize={fontSize} maxWidth={860} />
         )}
       </div>
     </AbsoluteFill>
