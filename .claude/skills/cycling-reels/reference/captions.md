@@ -45,6 +45,11 @@ Use 1–3 per reel. Silence is fine; let good footage breathe.
 
 Come straight from the transcript; just fix misheard words in the transcript JSON. Don't rewrite what the rider said.
 
+The renderer picks the breaks (`scripts/reels/phrasing.py`): over each captioned segment it weighs sentence ends, pauses and grammar together, so a caption ends where a person would pause and not on "the", "of", "to" or "my". Names, numbers with units and set phrases stay whole, and one-word or flashing captions are avoided. The plan's `captions` limits are hard. If a break still reads wrong:
+
+- fix the transcript first: a comma or full stop on a `w` value makes a break there very likely (commas and full stops aren't shown), and a capital on a name ("Owen Button") keeps it together;
+- then loosen the limits. 4 words / 22 characters often leaves no good break in fast speech; 7 / 34 nearly always has one, on up to two lines.
+
 ## Before → after
 
 | Too produced | Natural |

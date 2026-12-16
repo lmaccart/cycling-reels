@@ -74,7 +74,8 @@ export type Segment = {
   focusY?: number;
 };
 
-export type CaptionWord = { text: string; startFrame: number; endFrame: number };
+/** `keep`: stay on the same line as the next word if the caption wraps ("the bars", not "the / bars"). */
+export type CaptionWord = { text: string; startFrame: number; endFrame: number; keep?: boolean };
 export type CaptionPage = {
   startFrame: number;
   endFrame: number;
