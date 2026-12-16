@@ -1,5 +1,7 @@
-"""Series progress bar ("road to 5 W/kg"): the user's own FTP and weight, logged with a date in
-library/progress.json, drawn as a bar from the series' first entry to the goal.
+"""Series progress ("road to 5 W/kg"): the user's own FTP and weight, logged with a date in
+library/progress.json, drawn as a climb up a Houston bridge from the series' first entry to the goal.
+Episodes (and things like a crash) are logged there too and shown as small marks: on the flat approach
+road while W/kg is still the starting value, on the climb at their own W/kg after that.
 
 The numbers are ones the user gave (FTP and weight). The CLI only does arithmetic on them
 (W/kg, watts still needed), so nothing on screen is typed into a plan by hand.
@@ -14,10 +16,12 @@ from typing import Any
 from .config import Project
 from .util import ReelsError, log, read_json, write_json
 
-# Layout of the 1080x1920 frame (px): a full-width card under Instagram's top bar.
-# The template (ProgressBar.tsx) uses the same numbers; top text and the hook move below it.
-BAR_TOP, BAR_HEIGHT = 240, 200
-FILL_FRAMES = 24  # fill animates from the previous entry to this one over 0.8 s at 30 fps
+# Layout of the 1080x1920 frame (px): a line drawing under Instagram's top bar, with no card behind it.
+# The template (ProgressBar.tsx) uses the same numbers. It ends 24 px above where top text and the hook sit
+# anyway (TOP_TEXT in render.py), so they keep their usual place.
+BAR_TOP, BAR_HEIGHT = 240, 156
+FILL_FRAMES = 30  # after the fade-in: the bridge draws on and the dot rolls from the previous entry to this one
+MARK_KINDS = ("normal", "failed", "crash", "bonus")
 DEFAULT_GOAL = 5.0
 
 
@@ -31,6 +35,7 @@ def load(project: Project) -> dict:
     wkg = data.setdefault("wkg", {})
     wkg.setdefault("goal", DEFAULT_GOAL)
     wkg.setdefault("entries", [])
+    wkg.setdefault("episodes", [])
     return data
 
 
@@ -67,6 +72,50 @@ def set_entry(project: Project, *, ftp: float | None, weight: float | None, date
     return entry
 
 
+def set_mark(project: Project, *, date: str, episode: int | None = None, kind: str = "normal",
+             remove: bool = False) -> dict:  # fmt: skip
+    """Adds, replaces or removes one mark: an episode (by its number) or an event without one (by date and kind)."""
+    if kind not in MARK_KINDS:
+        raise ReelsError(f"--kind must be one of {', '.join(MARK_KINDS)}, got {kind!r}")
+    if episode is not None and episode < 1:
+        raise ReelsError("--episode must be 1 or higher")
+    if episode is None and kind in ("normal", "failed"):
+        raise ReelsError(f"a {kind} mark needs --episode (only crash and bonus go without a number)")
+    mark = {"date": _date(date, "--date"), "kind": kind, **({"episode": int(episode)} if episode is not None else {})}
+
+    def same(m: dict) -> bool:
+        if episode is not None:
+            return m.get("episode") == episode
+        return m.get("episode") is None and (m["date"], m.get("kind", "normal")) == (mark["date"], kind)
+
+    data = load(project)
+    wkg = data["wkg"]
+    rest = [m for m in wkg["episodes"] if not same(m)]
+    if remove and len(rest) == len(wkg["episodes"]):
+        raise ReelsError("no such mark to remove — ./reels progress lists them")
+    wkg["episodes"] = sorted(rest if remove else [*rest, mark], key=_mark_order)
+    write_json(_path(project), data)
+    return mark
+
+
+def _mark_order(m: dict) -> tuple:
+    return (m["date"], m.get("episode") or 0)
+
+
+def _marks(wkg: dict, as_of: str | None, start: float, goal: float) -> list[dict]:
+    """The marks up to `as_of`, oldest first, each at the W/kg logged on its own day (0 = still the starting value)."""
+    entries = wkg["entries"]
+    out = []
+    for m in sorted(wkg["episodes"], key=_mark_order):
+        if as_of and m["date"] > as_of:
+            continue
+        logged = [e for e in entries if e["date"] <= m["date"]] or entries[:1]
+        kind = m.get("kind", "normal")
+        out.append({"kind": kind, "label": str(m["episode"]) if m.get("episode") else kind,
+                    "fill": _fill(wkg_of(logged[-1]), start, goal)})
+    return out
+
+
 def wkg_of(entry: dict) -> float:
     return float(entry["ftp"]) / float(entry["weightKg"])
 
@@ -81,6 +130,9 @@ def print_progress(project: Project) -> None:
     for e in wkg["entries"]:
         v = wkg_of(e)
         log(f"  {e['date']}  FTP {e['ftp']:g} W  ·  {e['weightKg']:g} kg  →  {v:.2f} W/kg  ·  {_to_go(e, goal)}")
+    for m in sorted(wkg["episodes"], key=_mark_order):
+        kind = m.get("kind", "normal")
+        log(f"  {m['date']}  " + (f"ep {m['episode']}" + (f" ({kind})" if kind != "normal" else "") if m.get("episode") else kind))
 
 
 def _to_go(entry: dict, goal: float) -> str:
@@ -127,7 +179,7 @@ def bars(project: Project, segs: list, total: int, fps: int, limit: int, warning
                 errors.append(f"{where}: no entry on or before {as_of} (first is {entries[0]['date']})")
                 continue
         else:
-            upto = entries
+            as_of, upto = None, entries
             warnings.append(f"{where}: no asOf — showing the latest entry ({entries[-1]['date']}); "
                             "pin it with asOf so a later re-render shows the same numbers")  # fmt: skip
         cur, prev = upto[-1], (upto[-2] if len(upto) > 1 else upto[-1])
@@ -142,7 +194,7 @@ def bars(project: Project, segs: list, total: int, fps: int, limit: int, warning
         if e - s < (1 if explicit else 15):
             warnings.append(f"{where}: too short to read — dropped")
             continue
-        label = str(raw.get("label") or f"road to {goal:g} w/kg").strip().lower()
+        label = str(raw.get("label") or "").strip().lower()  # off by default: the hook already names the series
         v, pv = wkg_of(cur), wkg_of(prev)
         out.append({
             "startFrame": s, "endFrame": e, "label": label,
@@ -150,7 +202,8 @@ def bars(project: Project, segs: list, total: int, fps: int, limit: int, warning
             "fill": _fill(v, start, goal), "prevFill": _fill(pv, start, goal),
             "goalText": f"goal {goal:.1f}", "unit": "w/kg",
             "note": _to_go(cur, goal) if raw.get("toGo", True) else "",
-            "fillFrames": FILL_FRAMES if prev is not cur else 0,
+            "marks": _marks(wkg, as_of, start, goal),
+            "fillFrames": FILL_FRAMES if e - s >= FILL_FRAMES + 15 else 0,  # too short to animate: drawn complete
             "asOf": cur["date"],
         })  # fmt: skip
         if explicit:
@@ -161,7 +214,7 @@ def bars(project: Project, segs: list, total: int, fps: int, limit: int, warning
 
 
 def clashes(bar_props: list[dict], stats: list[dict], routes: list[dict], fps: int) -> list[str]:
-    """The bar spans the top of the frame where stat pills and the route map sit."""
+    """The bridge spans the top of the frame where stat pills and the route map sit."""
     def hit(a: dict, b: dict) -> bool:
         if (a.get("ownerSegmentIndex") is not None and b.get("ownerSegmentIndex") is not None
                 and a["ownerSegmentIndex"] != b["ownerSegmentIndex"]):

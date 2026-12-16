@@ -34,7 +34,7 @@ CAPTION_IN = 2  # captions: 0.4 -> 1 opacity over 2 frames
 EXHIBIT_IN = 7  # exhibits: enter over the first 7 frames, leave over the last 5 (Exhibit.tsx)
 EXHIBIT_OUT = 5
 CHART_DRAW = 34  # a chart draws itself on until this frame of the exhibit
-BAR_IN = 6  # progress bars: fade in over 6 frames, fill after that, fade out over the last 5 (ProgressBar.tsx)
+BAR_IN = 6  # progress bridge: fades in over 6 frames, is drawn and the dot rolls until BAR_IN + fillFrames, fades out over the last 5 (ProgressBar.tsx)
 BAR_OUT = 5
 CHIP_FADE = 4  # stat pills: fade in over the first 4 frames and out over the last 4 (StatChips)
 

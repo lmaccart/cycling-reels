@@ -32,6 +32,7 @@ from .mix import CLEAN_AF, EDGE_FADE, RECOGNITION_MAX, build_cues, check_segment
 from .mix import music_drops, music_levels, nat_windows, quiet_nat, volume_keys
 from .music import ensure_beats, parse_time, record_usage, release_usage, resolve_track
 from .blur import blur_props
+from .phrasing import Word, keep_together, paginate
 from .punch import check_beats_punch, check_punch, ends_zoomed, punch_keys, resolve_punches, stage_scale
 from .queue import caption_block, carry_over, post_extras
 from .retention import caption_cuts, check_spine, opener_warnings, retention_warnings, spine_warnings
@@ -479,19 +480,9 @@ def caption_pages_for(sg: Seg, words: list[dict], fps: int, cfg: dict) -> list[d
         items.append([text, sf, ef, str(w["w"]).strip(), wi, w["s"]])
 
     max_words, max_chars = int(cfg["maxWordsPerPage"]), int(cfg["maxCharsPerPage"])
-    pages: list[list[list[Any]]] = []
-    cur: list[list[Any]] = []
-    for it in items:
-        if cur:
-            gap = it[1] - cur[-1][2]
-            chars = sum(len(x[0]) for x in cur) + len(cur) + len(it[0])
-            sentence_end = cur[-1][3].endswith((".", "?", "!", ","))
-            if len(cur) >= max_words or chars > max_chars or gap > 0.6 * fps or sentence_end:
-                pages.append(cur)
-                cur = []
-        cur.append(it)
-    if cur:
-        pages.append(cur)
+    spoken = [Word(text, raw, max(src, a), min(words[wi]["e"], b)) for text, _, _, raw, wi, src in items]
+    cuts = paginate(spoken, max_words, max_chars, speed=speed)
+    pages = [items[i:j] for i, j in cuts]
 
     out = []
     for pi, pg in enumerate(pages):
@@ -501,7 +492,7 @@ def caption_pages_for(sg: Seg, words: list[dict], fps: int, cfg: dict) -> list[d
         end = pg[-1][2] + round(0.25 * fps)
         if pi + 1 < len(pages):
             end = min(end, pages[pi + 1][0][1])
-        end = min(max(end, start + round(0.4 * fps)), sg.end)
+        end = min(max(end, start + round(0.7 * fps)), sg.end)
         if pi + 1 < len(pages):
             end = min(end, pages[pi + 1][0][1])
         if end <= start:
@@ -510,9 +501,11 @@ def caption_pages_for(sg: Seg, words: list[dict], fps: int, cfg: dict) -> list[d
             {
                 "startFrame": start,
                 "endFrame": end,
-                # index/w/s point back at the transcript word, for the editor's word corrections
-                "words": [{"text": t, "startFrame": sf, "endFrame": min(ef, end), "index": wi, "w": raw, "s": src}
-                          for t, sf, ef, raw, wi, src in pg],
+                # index/w/s point back at the transcript word, for the editor's word corrections;
+                # keep = stay on the same line as the next word if the caption wraps
+                "words": [{"text": t, "startFrame": sf, "endFrame": min(ef, end), "index": wi, "w": raw, "s": src,
+                           **({"keep": True} if keep else {})}
+                          for (t, sf, ef, raw, wi, src), keep in zip(pg, keep_together(spoken[slice(*cuts[pi])]))],
             }
         )
     return out
@@ -2163,7 +2156,9 @@ def check_plan(project: Project, plan_path: str | Path) -> dict:
             src = "strava" if st.get("source") == "strava" else "gps"
             log(f"  {src}: \"{st['label']}\" {shown} {st['unit']}{' (live)' if st.get('live') else ''}  {st['startFrame'] / fps:.1f}-{st['endFrame'] / fps:.1f}s")
     for b in props.get("progress") or []:
-        log(f"  progress: \"{b['label']}\" {b['value']:.2f} {b['unit']} (entry {b['asOf']}), {b['goalText']}, {b['note'] or 'no to-go note'}  "
+        marks = ", ".join(m["label"] if m["label"] == m["kind"] or m["kind"] == "normal" else f"{m['label']} {m['kind']}" for m in b["marks"])
+        log(f"  progress: {b['value']:.2f} {b['unit']} (entry {b['asOf']}), {b['goalText']}, {b['note'] or 'no to-go note'}, "
+            f"marks: {marks or 'none'}{', label ' + repr(b['label']) if b['label'] else ''}  "
             f"{b['startFrame'] / fps:.1f}-{b['endFrame'] / fps:.1f}s")
     for line in exhibit_lines(built):
         log(line)
