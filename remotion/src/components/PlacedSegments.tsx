@@ -98,5 +98,6 @@ export const ownerProps = (input: ReelProps, index: number | null): ReelProps =>
     stats: input.stats.filter(owned), routes: input.routes?.filter(owned),
     progress: input.progress?.filter(owned), exhibits: input.exhibits?.filter(owned),
     foregrounds: input.foregrounds?.filter(owned),
+    nameTags: input.nameTags?.filter(owned),
   };
 };

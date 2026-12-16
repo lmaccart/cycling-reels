@@ -333,6 +333,7 @@ def _base_schema() -> dict[str, Any]:
                 _field("text", "Text beats", pseg + "/text", "collection", itemTarget="textBeat.segment"),
                 _field("stats", "Stat overlays", pseg + "/stats", "collection", itemTarget="stat"),
                 _field("exhibits", "Exhibits", pseg + "/exhibits", "collection", itemTarget="exhibit.segment"),
+                _field("nameTags", "Name tags", pseg + "/nameTags", "collection", itemTarget="nameTag"),
             ]),
             _group("audio", "Clip audio", [
                 _field("nat", "Natural sound windows", pseg + "/nat", "group",
@@ -523,6 +524,21 @@ def _base_schema() -> dict[str, Any]:
     targets["exhibit.reel"] = _exhibit_target("/exhibits/{index}", "Reel exhibit")
     targets["exhibit.segment"] = _exhibit_target(pseg + "/exhibits/{item}", "Segment exhibit")
     targets["exhibit.chart"] = _chart_target("/exhibits/{item}/chart")
+    targets["nameTag"] = _target("Name tag", pseg + "/nameTags/{item}", [
+        _group("rider", "Name and rider", [
+            _field("name", "First name", pseg + "/nameTags/{item}/name", "text", required=True,
+                   help="Only a name clearly heard in the voice-over or footage, or given by the user."),
+            _field("at", "Start", pseg + "/nameTags/{item}/at", "timing", required=True, min=0, max=600,
+                   timingDomain="segment_seconds", unit="s"),
+            _field("for", "Duration", pseg + "/nameTags/{item}/for", "timing", default=1.6, min=0.5, max=6,
+                   timingDomain="segment_seconds", unit="s"),
+            _field("x", "Rider X", pseg + "/nameTags/{item}/x", "number", required=True, min=0, max=1, step=0.01,
+                   help="A spot on that rider at the pick moment. ./reels check follows them from there; until then no tag shows."),
+            _field("y", "Rider Y", pseg + "/nameTags/{item}/y", "number", required=True, min=0, max=1, step=0.01),
+            _field("pick", "Pick moment", pseg + "/nameTags/{item}/pick", "timing", min=0, max=600,
+                   timingDomain="segment_seconds", unit="s", help="When x/y is on the rider. Unset: at the start."),
+        ]),
+    ])
     targets["musicDrop"] = _target("Music drop", "/musicDrops/{index}", [
         _group("silence", "Music drop", [
             _field("at", "Start", "/musicDrops/{index}/at", "timing", min=0, max=600,

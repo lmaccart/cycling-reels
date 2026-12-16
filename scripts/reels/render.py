@@ -24,7 +24,7 @@ from .library import all_assets, load_asset, resolve_id, resolve_moment, save_as
 from .lineage import from_built as lineage_from_built, record as record_lineage
 from .loop import check_loop, check_seam, describe_seam, seam_score, staged_seam, swap_halves
 from . import grade as grading
-from . import overlay
+from . import nametags, overlay
 from . import stagecache
 from .timeline import CAPABILITIES as TIMELINE_CAPABILITIES, positioned, requantize, place as place_timeline, duration as timeline_duration
 from .media import extract_frame, ffprobe_json, hdr_filters, require, run
@@ -1454,6 +1454,10 @@ def _build(project: Project, plan: dict, *, timing_only: bool = False,
     warnings += spine_warnings(plan, lin["voiceShare"] if lin and plan.get("spine") == "voice" else None)
     warnings += opener_warnings(plan, lin)
 
+    tags = nametags.build_tags(project, plan, segs, limit, fps, {  # last: a tag gives way to everything else on screen
+        "captions": pages, "beats": beats, "hook": hook_props, "exhibits": exhibit_props, "stats": stats,
+        "routes": routes, "progress": bars, "titleCard": card_props}, errors, warnings)
+    tag_props = [t["props"] for t in tags if t["props"]]
     drops = music_drops(plan, total, fps, errors, warnings)
     post = plan.get("post") or {}
     if not isinstance(post, dict):
@@ -1516,6 +1520,7 @@ def _build(project: Project, plan: dict, *, timing_only: bool = False,
         **({"titleCard": card_props} if card_props else {}),
         **({"exhibits": exhibit_props} if exhibit_props else {}),
         **({"foregrounds": fg_props} if fg_props else {}),
+        **({"nameTags": tag_props} if tag_props else {}),
         "music": music_props,
         **({"sfx": cue_props(cues)} if cues else {}),
         "endCard": end_props,
@@ -1525,7 +1530,7 @@ def _build(project: Project, plan: dict, *, timing_only: bool = False,
     loop_info = {"swap": swap_halves(segs, fps), "bars": (music or {}).get("loop")} if loop else None  # as retimed
     return {"segs": segs, "props": props, "warnings": warnings, "music": music, "sound": sound, "total": int(total), "fps": fps,
             "timelineCapabilities": dict(TIMELINE_CAPABILITIES),
-            "loop": loop_info, "post": extras, "exhibits": shown, "grade": plan.get("grade"), "disabled": []}  # fmt: skip
+            "loop": loop_info, "post": extras, "exhibits": shown, "nameTags": tags, "grade": plan.get("grade"), "disabled": []}  # fmt: skip
 
 
 def empty_build(plan: dict, warnings: list[str], fps: int) -> dict:
@@ -2156,6 +2161,8 @@ def check_plan(project: Project, plan_path: str | Path) -> dict:
             f"marks: {marks or 'none'}{', label ' + repr(b['label']) if b['label'] else ''}  "
             f"{b['startFrame'] / fps:.1f}-{b['endFrame'] / fps:.1f}s")
     for line in exhibit_lines(built):
+        log(line)
+    for line in nametags.check_lines(built):
         log(line)
     for r in props.get("routes") or []:
         log(f"  route map {r['startFrame'] / fps:.1f}-{r['endFrame'] / fps:.1f}s ({len(r['paths'])} line(s))")

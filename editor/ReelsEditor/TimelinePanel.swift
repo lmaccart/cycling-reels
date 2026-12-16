@@ -15,7 +15,7 @@ enum TimelineLaneClassifier {
             .contains(where: text.contains) { return "Audio" }
         if text.contains("cutaway") || text.contains("broll") || text.contains("b-roll") { return "B-roll" }
         if text.contains("caption") { return "Captions" }
-        if ["text", "overlay", "hook", "exhibit", "effect", "punch", "blur", "camera", "route", "progress", "stats", "card"]
+        if ["text", "overlay", "hook", "exhibit", "effect", "punch", "blur", "camera", "route", "progress", "stats", "card", "name_tag"]
             .contains(where: text.contains) { return "Text & graphics" }
         if text.contains("segment") || text.contains("video") || text.contains("photo") || text.contains("image") || text.contains("primary") { return "Video" }
         return "Other"

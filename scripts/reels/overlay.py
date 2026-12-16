@@ -6,7 +6,7 @@ footage plus text, which holds still, so here Remotion instead renders
   * one transparent still of the overlay layer (ReelOverlay) per distinct text state, plus each frame of the
     short entrance/exit animations, and
   * only the frames where something Chrome-only is on screen: either every frame of the overlay layer
-    (exhibits with finger paths, route maps, progress bars, the title board, foregrounds) as a transparent PNG,
+    (exhibits with finger paths, route maps, progress bars, name tags, the title board, foregrounds) as a transparent PNG,
     or, where the footage itself is changed (punch-ins, blur patches, photos, crossfades, photo cutaways),
     the whole opaque reel frame, spliced in over the footage.
 ffmpeg joins the staged clips, lays video cutaways and the stills over them, and adds the sound.
@@ -131,6 +131,8 @@ def chrome_frames(props: dict) -> tuple[set[int], set[int], dict[str, int]]:
         add(over, r["startFrame"], r["endFrame"], "route maps")
     for fg in props.get("foregrounds") or []:
         add(over, fg["startFrame"], fg["startFrame"] + fg["durationInFrames"], "exhibits")
+    for t in props.get("nameTags") or []:  # they move with the rider every frame
+        add(over, t["startFrame"], t["endFrame"], "name tags")
     if props.get("titleCard"):
         add(over, props["titleCard"]["startFrame"], props["titleCard"]["endFrame"], "title board")
     over -= full

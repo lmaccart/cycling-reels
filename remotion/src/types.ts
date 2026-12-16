@@ -265,6 +265,15 @@ export type TitleCard = {
   fadeFrames: number;
 };
 
+/** A rider's name over their head, following them (nametags.py tracks the footage). */
+export type NameTag = {
+  name: string;
+  startFrame: number;
+  endFrame: number;
+  /** Where the tag's pointer touches, per frame from startFrame: [x, y] px of the 1080x1920 frame. */
+  path: [number, number][];
+};
+
 export type ReelProps = {
   timeline?: { version: number; fps: number; durationFrames: number };
   width: number;
@@ -287,6 +296,8 @@ export type ReelProps = {
   exhibits?: Exhibit[];
   /** Optional; the rider in front of 'behind' exhibits. */
   foregrounds?: Foreground[];
+  /** Optional; absent in reels without name tags. */
+  nameTags?: NameTag[];
   music: Music | null;
   /** Optional; absent in reels without sound effects. */
   sfx?: SfxCue[];

@@ -861,6 +861,13 @@ def cmd_exhibits(project: Project, args) -> int:
     return 0
 
 
+def cmd_nametags(project: Project, args) -> int:
+    from .nametags import preview
+
+    preview(project, args.plan, args.at)
+    return 0
+
+
 def cmd_progress(project: Project, args) -> int:
     from .progress import print_progress, set_entry, set_mark
 
@@ -1163,6 +1170,13 @@ def build_parser() -> argparse.ArgumentParser:
     r = esub.add_parser("preview", help="render still frames of a plan with its exhibits up, to check placement before a full render")
     r.add_argument("plan")
     r.add_argument("--at", type=float, help="reel seconds (default: one frame per exhibit)")
+
+    s = sub.add_parser("nametags", help="names that follow riders (a segment's nameTags): preview a plan's tags before a full render")
+    tsub = s.add_subparsers(dest="nametags_cmd", required=True)
+    r = tsub.add_parser("preview", help="a sheet of stills and a short clip per tag, to check the name stays on the right rider")
+    r.set_defaults(fn=cmd_nametags)
+    r.add_argument("plan")
+    r.add_argument("--at", type=float, help="only the tags up at this many seconds into the reel")
 
     from .progress import MARK_KINDS
 

@@ -70,7 +70,7 @@ def pointer_parent(root: Any, path: str) -> tuple[Any, str]:
 def _descriptors(plan: dict[str, Any]) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     kinds = {"cutaways": "cutaway", "path": "camera_keyframe", "musicDrops": "music_drop",
-             "captions": "caption_settings", "exhibits": "exhibit"}
+             "captions": "caption_settings", "exhibits": "exhibit", "nameTags": "name_tag"}
 
     def add(value, parts, kind, parent):
         path = pointer(parts)
@@ -86,7 +86,7 @@ def _descriptors(plan: dict[str, Any]) -> list[dict[str, Any]]:
             for i, child in enumerate(children):
                 add(child, parts + [key, i], child_kind, path)
         if kind == "cutaway":
-            fields(value, parts, path, ("sphere",))  # path children were already visited above
+            fields(value, parts, path, ("sphere", "nameTags"))  # path children were already visited above
 
     def fields(owner, parts, parent, names):
         for key in names:
@@ -107,7 +107,7 @@ def _descriptors(plan: dict[str, Any]) -> list[dict[str, Any]]:
         out.append({"kind": "segment", "path": segment_path, "parentPath": None, "raw": segment})
         fields(segment, ["segments", i], segment_path,
                ("cutaways", "text", "stats", "nat", "sfx", "bleep", "punch", "blur",
-                "path", "sphere", "route", "progress", "exhibits", "captions"))
+                "path", "sphere", "route", "progress", "exhibits", "nameTags", "captions"))
     fields(plan, [], None, ("text", "musicDrops", "sfx", "exhibits", "hook", "endCard",
                             "titleCard", "music", "punchOnBeats"))
     return out
@@ -211,7 +211,7 @@ def compiled_nodes(plan: dict[str, Any], compiled: dict[str, Any]) -> list[dict[
              "endCard": "text", "titleCard": "text", "sfx": "audio", "nat": "audio",
              "music": "audio", "music_drop": "audio", "caption_settings": "captions",
              "bleep": "audio", "bleep_window": "audio", "stats": "data",
-             "route": "data", "progress": "data", "exhibit": "overlay"}
+             "route": "data", "progress": "data", "exhibit": "overlay", "name_tag": "overlay"}
     for desc in descriptors:
         node_id = id_by_path[desc["path"]]
         node = _make_node(node_id, desc["kind"], lanes.get(desc["kind"], "effects"),
@@ -407,7 +407,7 @@ def compiled_nodes(plan: dict[str, Any], compiled: dict[str, Any]) -> list[dict[
                     resolve(desc["path"], {**raw_key, "windowed": True}, frame, frame)
 
     for kind, field in (("text", "beats"), ("stats", "stats"), ("exhibit", "exhibits"),
-                        ("progress", "progress"), ("route", "routes")):
+                        ("progress", "progress"), ("route", "routes"), ("name_tag", "nameTags")):
         for value in props.get(field) or []:
             if kind == "route":
                 mapped = False
@@ -467,6 +467,8 @@ def compiled_nodes(plan: dict[str, Any], compiled: dict[str, Any]) -> list[dict[
     authoritative = {"text": "beats", "stats": "stats", "exhibit": "exhibits",
                      "hook": "hook", "endCard": "endCard", "titleCard": "titleCard", "music": "music"}
     for node in nodes:
+        if node["kind"] == "name_tag" and node["timingState"] == "unresolved":
+            node["timingState"] = "dropped"  # nameTags is only in props when a tag shows
         if node["timingState"] == "unresolved" and authoritative.get(node["kind"]) in props:
             node["timingState"] = "dropped"
     return nodes

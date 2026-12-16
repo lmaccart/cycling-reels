@@ -1,7 +1,7 @@
-"""On-device looks at the user's own footage for exhibits: where the pointing fingertip is
-(hand landmarks) and where the rider is (person mask). Both run through Apple's Vision framework
-in a small Swift helper (vision.swift, built on demand with swiftc) — nothing is generated,
-downloaded or sent anywhere. macOS only; everything else in exhibits works without it."""
+"""On-device looks at the user's own footage: where the pointing fingertip is (hand landmarks) and
+where the rider is (person mask) for exhibits, and where people are for name tags. All run through
+Apple's Vision framework in a small Swift helper (vision.swift, built on demand with swiftc) — nothing
+is generated, downloaded or sent anywhere. macOS only; everything else in exhibits works without it."""
 
 from __future__ import annotations
 
@@ -168,6 +168,16 @@ def smooth_track(tips: list[dict | None], radius: int = 4) -> list[dict] | None:
         p["dx"], p["dy"] = p["dx"] / n, p["dy"] / n
         out.append(p)
     return out
+
+
+# --------------------------------------------------------------------------
+# People (name tags: nametags.py)
+# --------------------------------------------------------------------------
+
+
+def people(project: Project, video: Path, first: int, end: int) -> dict:
+    """Where people are in frames [first, end) of a (staged) clip: {"rows": [{"i", "shift", "people", "heads"}, …]}, 0..1 from the top-left."""
+    return _call(project, ["people", video, first, end])
 
 
 # --------------------------------------------------------------------------
