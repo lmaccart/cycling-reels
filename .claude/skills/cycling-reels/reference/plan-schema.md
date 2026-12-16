@@ -88,7 +88,7 @@ A track added with `--instagram` (a trending song, see [music.md](music.md)) is 
 | `transition` | `cut` | `fade` = short crossfade from the previous segment (overlaps by ~0.27 s) |
 | `text` | `[]` | Text beats: `{"text": "legs said no", "at": 0.3, "for": 2.2, "position": "lower", "style": "dark"}`; `at` is seconds from the segment start; position `top`, `center` or `lower` (default `lower`, or `top` when the segment has captions). Beats that would collide with the hook or captions are moved automatically (the CLI says so) |
 | `stats` | `[]` | Small data pills top-left: `{"label": "grade", "value": "12%", "at": 0.3, "for": 3}`; `for` defaults to the rest of the segment. Real numbers only. GoPro clips can also show their own GPS — see **GPS stats and route map**; clips linked to a Strava ride can show its numbers — see **Strava stats and route map** |
-| `progress` | `false` | `true` or `{"asOf": "2026-11-07"}` = the road to 5 W/kg bar across the top — see **Progress bar** |
+| `progress` | `false` | `true` or `{"asOf": "2026-11-07"}` = the road to 5 W/kg bridge across the top — see **Progress bar** |
 | `route` | `false` | `true` = small map of the recording's GPS track, top-right, with a dot at the current position (GoPro clips with telemetry); `"strava"` = the whole linked Strava ride (any clip, phone too) — see **Strava stats and route map** |
 | `cutaways` | `[]` | B-roll over this clip while its own audio (the voice), captions and text keep going: `[{"at": 1.5, "asset": "<id>", "in": 3.0, "out": 5.0}]` — see **Cutaways** |
 
@@ -296,16 +296,23 @@ Clips filmed during a ride the user recorded on Strava are linked to it (`./reel
 
 ## Progress bar (road to 5 W/kg)
 
-A series bar for the Road to 5 W/kg episodes. The numbers are the FTP and weight the user gives, logged by date in `library/progress.json`:
+A thin line drawing of a Houston bridge for the Road to 5 W/kg episodes: the goal is at the top and a yellow dot is the user on the climb. The numbers are the FTP and weight the user gives, and the episodes are marks on the road, all logged by date in `library/progress.json`:
 
 ```
 ./reels progress set --ftp 335 --weight 78 --date 2026-11-07   # only numbers the user said
-./reels progress                                               # list entries
+./reels progress mark --episode 5 --date 2026-12-10            # this episode; --kind failed for one that went wrong
+./reels progress mark --date 2026-12-02 --kind crash           # no episode number: crash or bonus; --remove takes a mark out
+./reels progress                                               # list entries and marks
 ```
 
-`"progress": {"asOf": "2026-11-07"}` on a segment draws a full-width card at the top: the label (`road to 5 w/kg`), the W/kg (FTP ÷ weight, 2 decimals), `goal 5.0`, the watts still needed (`55 W to go`; `"toGo": false` hides it), and a bar that runs from the series' **first** entry (empty) to the goal (full). When there's an earlier entry, the bar and number count up from it. Always set `asOf` to the episode's recording date so a later re-render keeps that episode's numbers (`./reels check` warns without it). `at` / `for` work as for stats; `label` overrides the text.
+`"progress": {"asOf": "2026-11-07"}` on a segment draws, with no card behind it: the W/kg (FTP ÷ weight, 2 decimals), the watts still needed (`55 W to go`; `"toGo": false` hides it), `goal 5.0` over the top of the bridge, and the bridge itself (about 1 s to draw on, while the dot rolls to its place). `at` / `for` work as for stats. The series name isn't drawn, since the hook usually says it; `"label": "road to 5 w/kg"` adds it.
 
-It takes the top of the frame, so it can't share the screen with stat pills or a route map (`./reels check` fails); top text and a top hook move below it automatically. Put it on the segment where the numbers are said, or on the hook segment. Don't show the user's weight on its own; W/kg and watts are the numbers for the series.
+- **The dot's height is only the logged W/kg:** the series' **first** entry is the foot of the climb, the goal is the top. It moves up when the user gives a new FTP, never for an episode. When there's an earlier entry, the dot and the number go up from it.
+- **Marks** sit on the flat approach road, in order, while W/kg is still the starting value; later ones hang under the climb at the W/kg logged on their day. Dot = episode, cross = failed, star = crash. Use the recording date (the plan's `asOf`). Log only episodes that were posted or are being made, and only what the user said happened.
+- **A bonus episode posted out of order** gets its posting date, so episodes already out don't show it when they're rendered again.
+- **Always set `asOf`** to the episode's recording date: a later re-render keeps that episode's numbers and shows no later marks (`./reels check` warns without it, and prints the marks it will show).
+
+It takes y 240–396 of the frame, so it can't share the screen with stat pills or a route map (`./reels check` fails). Top text and a top hook keep their usual place just under it. Put it on the segment where the numbers are said, or on the hook segment. Don't show the user's weight on its own; W/kg and watts are the numbers for the series.
 
 ## Title card (series board)
 
