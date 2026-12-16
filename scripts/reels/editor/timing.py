@@ -78,6 +78,34 @@ def _clip_events(value: Any, start: float, end: float, *, rebase: bool = False) 
     return kept
 
 
+def _clip_name_tags(value: Any, start: float, end: float, *, rebase: bool = False) -> Any:
+    """Clip name tags, keeping the moment their x/y was picked at: the same spot at another moment can be another rider.
+    A tag whose pick is cut away is dropped, because nothing says who it belongs to any more."""
+    if not isinstance(value, list):
+        return deepcopy(value)
+    tags = []
+    for tag in value:
+        if isinstance(tag, dict) and tag.get("at") is not None:
+            tag = pin_name_tag(tag)
+            if not start <= tag["pick"] < end:
+                continue
+            if tag.get("for") is None:
+                tag["for"] = 1.6  # nametags.DEFAULT_SECONDS
+        tags.append(tag)
+    tags = _clip_events(tags, start, end, rebase=rebase)
+    for tag in tags:
+        if rebase and isinstance(tag, dict) and tag.get("pick") is not None:
+            tag["pick"] = round(tag["pick"] - start, 6)
+        if isinstance(tag, dict) and tag.get("pick") == tag.get("at"):
+            tag.pop("pick", None)
+    return tags
+
+
+def pin_name_tag(tag: dict[str, Any]) -> dict[str, Any]:
+    """A copy that says when its x/y was picked, so its start can move without pointing at somebody else."""
+    return {**deepcopy(tag), "pick": float(tag["pick"] if tag.get("pick") is not None else tag["at"])}
+
+
 def _slice_cutaways(value: Any, start: float, end: float, *, rebase: bool,
                     minimum: float = 0.4, frame_exact=False, resolved: list | None = None, fps: int = 30) -> Any:
     if not isinstance(value, list):
@@ -120,6 +148,8 @@ def _slice_cutaways(value: Any, start: float, end: float, *, rebase: bool,
             _slice_camera(source, item, left-at, duration=duration, camera=camera)
         if isinstance(item.get("sphere"), dict) and isinstance(item["sphere"].get("path"), list):
             item["sphere"]["path"] = _slice_keys(item["sphere"]["path"], left-at, right-at, rebase=True)
+        if "nameTags" in item:
+            item["nameTags"] = _clip_name_tags(item["nameTags"], left-at, right-at, rebase=True)
         out.append(item)
     return out
 
@@ -305,13 +335,15 @@ def slice_local_events(segment: dict[str, Any], start: float, end: float, *,
         # Freeze the compiler's tag -> moment -> segment precedence before a
         # trim removes the moment selector; never resolve a second set of defaults.
         result["view"] = deepcopy(camera["view"])
-    for key in ("text", "stats", "nat", "sfx", "cutaways", "punch", "blur", "path", "exhibits", "progress"):
+    for key in ("text", "stats", "nat", "sfx", "cutaways", "punch", "blur", "path", "exhibits", "progress", "nameTags"):
         if key not in result or key == "punch" and isinstance(result[key], dict):
             continue
         if key == "cutaways":
             result[key] = _slice_cutaways(result[key], start, end, rebase=rebase,
                 minimum=minimum_cutaway_frames / fps if minimum_cutaway_frames is not None else 0.4,
                 frame_exact=minimum_cutaway_frames is not None, resolved=(resolved or {}).get("cutaways"), fps=fps)
+        elif key == "nameTags":
+            result[key] = _clip_name_tags(result[key], start, end, rebase=rebase)
         elif key == "path":
             continue  # camera playback windows and editing handles are sliced together below
         elif isinstance(result[key], dict) and "at" in result[key]:

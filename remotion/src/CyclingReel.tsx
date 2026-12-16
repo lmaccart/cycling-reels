@@ -5,6 +5,7 @@ import { fade } from '@remotion/transitions/fade';
 import './fonts';
 import { ExhibitView, ForegroundView } from './components/Exhibit';
 import { MusicTrack } from './components/MusicTrack';
+import { NameTagView } from './components/NameTag';
 import { ProgressBarView } from './components/ProgressBar';
 import { RouteMapView } from './components/RouteMap';
 import { SafeArea, Vignette } from './components/Overlays';
@@ -42,6 +43,12 @@ const OverlayLayers: React.FC<{p: ReelProps; vignette?: boolean; globalForegroun
       {(p.routes ?? []).map((r, i) => (
         <Sequence key={`route-${i}`} from={r.startFrame} durationInFrames={r.endFrame - r.startFrame}>
           <RouteMapView route={r} accent={p.brand.accent} />
+        </Sequence>
+      ))}
+
+      {(p.nameTags ?? []).map((t, i) => (
+        <Sequence key={`name-${i}`} from={t.startFrame} durationInFrames={t.endFrame - t.startFrame}>
+          <NameTagView tag={t} />
         </Sequence>
       ))}
 

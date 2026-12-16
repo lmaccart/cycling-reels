@@ -316,7 +316,7 @@ private func nativeFallbackGroups(node: EditorNode, documentID: String, store: E
         "cutaways", "broll", "overlays"
     ], documentID: documentID, nodeID: node.id, store: store)
     InspectorGroup(title: "Effects & graphics", icon: "sparkles", fields: node.raw, keys: [
-        "punch", "punches", "blur", "view360", "360", "route", "stats", "progress", "exhibits",
+        "punch", "punches", "blur", "view360", "360", "route", "stats", "progress", "exhibits", "nameTags",
         "foreground", "handAnchor", "titleCard", "projection", "path"
     ], documentID: documentID, nodeID: node.id, store: store)
     InspectorGroup(title: "Audio", icon: "waveform", fields: node.raw, keys: [
@@ -330,7 +330,7 @@ private func nativeFallbackGroups(node: EditorNode, documentID: String, store: E
                                "label", "title", "focusX", "focusY", "crop", "framing", "frameMode", "speed",
                                "motion", "zoom", "pan", "rotation", "stabilize", "view", "cutaways", "broll",
                                "overlays", "punch", "punches", "blur", "view360", "360", "route", "stats", "progress",
-                               "exhibits", "foreground", "handAnchor", "titleCard", "projection", "path", "volume",
+                               "exhibits", "nameTags", "foreground", "handAnchor", "titleCard", "projection", "path", "volume",
                                "sound", "naturalSound", "bleeps", "sfx", "music", "musicStart", "mix", "beatSnap",
                                "drop", "audio", "transition", "fade", "at", "for", "duration", "start", "loop", "beats", "words"],
                    documentID: documentID, nodeID: node.id, store: store)
@@ -810,7 +810,7 @@ private struct SchemaCollectionField: View {
     private var supportsOverlayInsertion: Bool {
         nodeID != "project"
             && store.inspector.snapshot?.nodes.first(where: { $0.id == nodeID })?.isReadOnly != true
-            && ["nat", "bleep", "windows", "punch", "text", "stats", "exhibits", "sfx", "blur", "cutaways", "path"]
+            && ["nat", "bleep", "windows", "punch", "text", "stats", "exhibits", "sfx", "blur", "cutaways", "path", "nameTags"]
                 .contains(collectionName)
     }
 
@@ -971,6 +971,7 @@ private struct SchemaCollectionField: View {
             case "textBeat.segment", "textBeat.reel": return ["text"]
             case "stat": return ["stats", "stat"]
             case "exhibit.segment", "exhibit.reel": return ["exhibits", "exhibit"]
+            case "nameTag": return ["name_tag"]
             case "punch.manual", "punch.words": return ["punch"]
             case "blur.patch": return ["blur"]
             case "bleep.window": return ["bleep"]
@@ -987,7 +988,7 @@ private struct SchemaCollectionField: View {
     }
 
     private func itemTitle(_ item: JSONValue, index: Int) -> String {
-        item["text"]?.stringValue ?? item["label"]?.stringValue
+        item["text"]?.stringValue ?? item["label"]?.stringValue ?? item["name"]?.stringValue
             ?? item["asset"]?.stringValue ?? item["moment"]?.stringValue
             ?? "\(name) \(index + 1)"
     }

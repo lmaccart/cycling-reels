@@ -28,6 +28,7 @@ enum InspectorSchemaSupport {
                 case "text", "caption": keys = [node.parentId == nil ? "textBeat.reel" : "textBeat.segment"]
                 case "stats", "stat": keys = ["stat"]
                 case "exhibits", "exhibit": keys = [node.parentId == nil ? "exhibit.reel" : "exhibit.segment"]
+                case "nametag": keys = ["nameTag"]
                 case "punch": keys = ["punch.manual"]
                 case "blur": keys = ["blur.patch"]
                 case "bleep": keys = ["bleep.window"]

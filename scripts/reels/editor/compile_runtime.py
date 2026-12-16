@@ -376,6 +376,16 @@ def instrument(renderer: Any) -> None:
                     )
             return values
         renderer.build_exhibits = located_exhibits
+    nametags = getattr(renderer, "nametags", None)
+    if nametags:
+        build_tags = nametags.build_tags
+        def located_tags(*args, **kwargs):
+            values = build_tags(*args, **kwargs)
+            for value in values:
+                if value["props"]:
+                    value["props"]["_editorPath"] = value["path"]
+            return values
+        nametags.build_tags = located_tags
 
 
 def serialize(built: dict[str, Any]) -> dict[str, Any]:

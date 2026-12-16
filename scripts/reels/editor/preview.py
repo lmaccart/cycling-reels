@@ -527,6 +527,8 @@ def _safe_env(workspace, job_root: Path, code_root: Path, node: str | None = Non
         "BROWSERSLIST_ROOT_PATH": str(Path(code_root) / "remotion"),
         "LANG": "en_US.UTF-8",
         "LC_ALL": "en_US.UTF-8",
+        # Riders for name tags are only followed by the CLI (it stages footage); here the kept tracks are used.
+        "REELS_TRACKING": "off",
     }
     from ..sphere_metal import executable as sphere_executable
 

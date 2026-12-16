@@ -35,7 +35,7 @@ from .document import (
     pointer_get,
     pointer_parent,
 )
-from .timing import seconds_to_frames, source_duration, split_segment, trim_segment, trim_local_source
+from .timing import pin_name_tag, seconds_to_frames, source_duration, split_segment, trim_segment, trim_local_source
 
 _WORKSPACE_LOCKS: dict[str, threading.RLock] = {}
 _WORKSPACE_LOCKS_GUARD = threading.Lock()
@@ -192,6 +192,16 @@ if callable(original_exhibits):
                 value["props"]["_editorPath"] = (f"/segments/{int(m[1])-1}" if m[1] else "") + f"/exhibits/{int(m[2])-1}"
         return values
     renderer.build_exhibits = located_exhibits
+nametags = getattr(renderer, "nametags", None)
+if nametags:
+    build_tags = nametags.build_tags
+    def located_tags(*args, **kwargs):
+        values = build_tags(*args, **kwargs)
+        for value in values:
+            if value["props"]:
+                value["props"]["_editorPath"] = value["path"]
+        return values
+    nametags.build_tags = located_tags
 
 source, scratch, plan_path, overrides_path, result_path = map(Path, sys.argv[2:])
 def copy_json_tree(src, dst):
@@ -707,7 +717,7 @@ class DocumentStore:
             return str(value)
         code_root = Path(getattr(self.workspace, "code_root", Path(__file__).resolve().parents[3]))
         digest = hashlib.sha256()
-        for name in ("render.py", "mix.py", "music.py", "punch.py", "sphere.py", "stabilize.py", "exhibits.py"):
+        for name in ("render.py", "mix.py", "music.py", "punch.py", "sphere.py", "stabilize.py", "exhibits.py", "nametags.py"):
             path = code_root / "scripts" / "reels" / name
             try:
                 digest.update(path.read_bytes())
@@ -1977,7 +1987,7 @@ class DocumentStore:
                     raise ValueError("overlay parentId must identify a primary segment")
             else:
                 parent = plan
-            allowed = {"text", "stats", "nat", "sfx", "bleep", "punch", "blur", "path", "exhibits", "cutaways"}
+            allowed = {"text", "stats", "nat", "sfx", "bleep", "punch", "blur", "path", "exhibits", "cutaways", "nameTags"}
             if parent is plan:
                 allowed = {"text", "musicDrops", "sfx", "exhibits"}
             if collection not in allowed:
@@ -2044,6 +2054,8 @@ class DocumentStore:
                 raise DocumentError("unsupported_timing", "SFX duration is determined by the selected sound")
             if not isinstance(item, dict):
                 raise ValueError("overlay must be an object")
+            if entry["kind"] == "name_tag" and "at" in operation and item.get("at") is not None:
+                item["pick"] = pin_name_tag(item)["pick"]  # the new start can show somebody else at x/y
             if op == "move_overlay":
                 item.pop("endAt", None)
                 item["at"] = round(float(operation["at"]), 6)

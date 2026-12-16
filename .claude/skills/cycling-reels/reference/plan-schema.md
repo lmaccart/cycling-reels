@@ -90,6 +90,7 @@ A track added with `--instagram` (a trending song, see [music.md](music.md)) is 
 | `stats` | `[]` | Small data pills top-left: `{"label": "grade", "value": "12%", "at": 0.3, "for": 3}`; `for` defaults to the rest of the segment. Real numbers only. GoPro clips can also show their own GPS — see **GPS stats and route map**; clips linked to a Strava ride can show its numbers — see **Strava stats and route map** |
 | `progress` | `false` | `true` or `{"asOf": "2026-11-07"}` = the road to 5 W/kg bar across the top — see **Progress bar** |
 | `route` | `false` | `true` = small map of the recording's GPS track, top-right, with a dot at the current position (GoPro clips with telemetry); `"strava"` = the whole linked Strava ride (any clip, phone too) — see **Strava stats and route map** |
+| `nameTags` | `[]` | A rider's first name that floats above their head and follows them while the voice-over says it — see **Name tags** |
 | `cutaways` | `[]` | B-roll over this clip while its own audio (the voice), captions and text keep going: `[{"at": 1.5, "asset": "<id>", "in": 3.0, "out": 5.0}]` — see **Cutaways** |
 
 ## Cutaways
@@ -146,6 +147,18 @@ It only reads the transcript and the audio level: it can't tell which take was d
 ## Exhibits
 
 A study screenshot, diagram or chart over the footage, for the rider to point at: `"exhibits": [{"image": "<file in exhibits/>", "at": 1.2, "for": 4.5, "x": 0.66, "y": 0.34, "width": 0.55}]` on a segment (or at the top level, in reel seconds). `"anchor": "hand"` places it from the pointing fingertip, `"depth": "behind"` puts the rider in front of it, `"chart": {…}` draws one from the user's numbers or Strava ride. Captions, hook and text beats move clear of it. Every field, the three placement modes and the rules for what may be shown: [exhibits.md](exhibits.md).
+
+## Name tags
+
+`"nameTags": [{"name": "owen", "at": 9.3, "for": 1.6, "x": 0.63, "y": 0.5}]` on a video segment or a video cutaway: small plain white text with a tiny pointer that sits just above that rider's head and moves with them.
+
+- **Whose name.** Only a name that is clearly heard in the voice-over or the footage, or that the user gave you, and only on the rider it clearly belongs to (the voice-over points them out, or the user said who it is). If you can't tell which rider it is, leave the tag out: a missing tag is fine, a wrong name is not. Nothing here recognises faces or works out who anybody is, and don't try to from looks or an earlier ride. Confirmed spellings: Owen, Zhicheng, Annika, Carter, Vivian, Diego, Gabby, Tommy.
+- `name` is shown in lowercase (18 characters at most). `at` and `for` (default 1.6 s, 0.5–6) are seconds from the segment or cutaway start; start it on the spoken name.
+- `x`, `y` (0–1) = a spot on that rider in the finished 9:16 picture at `at`, best on their chest. When another moment shows them more clearly (alone, closer), add `"pick": 5.7` and give `x`/`y` for that second instead; they're followed forwards and backwards from there. Read the spot off a frame, never guess it.
+- **Every change to the clip needs a new look**: another `in`, speed, crop, view or stabilization puts other people at `x`/`y`. Run `./reels nametags preview plans/<file>.json [--at S]` after it: a sheet of stills and a short clip per tag in `out/<slug>/tags/`. Read each sheet and check it is the right person in every still, then in `preview.jpg` after the render.
+- `./reels check` prints how each tag went (time on the rider, share of frames they were seen in, their size, why it ended) and warns when a tag starts late, fades early or isn't shown. A tag fades as soon as the rider is covered, crosses someone, leaves the frame or can't be told apart from a neighbour, and it also gives way to captions, the hook, other text, exhibits, cutaways, other tags and Instagram's bars and buttons. Don't fight a tag that stops: pick another moment.
+- Works best on riders at least about a tenth of the frame tall with sky or road between them and the next rider, side-on or facing the camera. It doesn't work on a small or tightly overlapping bunch, or when only part of a rider shows.
+- macOS only (Apple Vision, on this Mac). Riders are looked for once per stretch of footage and kept in `library/telemetry/riders/`. The editor only uses what's kept there: after changing a tagged clip in it, run `./reels check` for the tag to come back.
 
 ## Sound design
 

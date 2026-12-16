@@ -76,6 +76,7 @@ def events(built: dict) -> list[tuple[int, str]]:
         out.append((max(0, props["hook"]["endFrame"] - 6), "hook"))
     out += [(b["startFrame"] + 6, "text") for b in props.get("beats") or []]
     out += [(e["startFrame"] + 10, "exhibit") for e in props.get("exhibits") or []]
+    out += [(t["startFrame"] + 6, "name tag") for t in props.get("nameTags") or []]
     out += [(s["startFrame"] + 6, "stat") for s in props.get("stats") or []]
     if props.get("endCard"):
         out.append((props["endCard"]["startFrame"] + 6, "end card"))
