@@ -66,9 +66,12 @@ PHRASES = frozenset(tuple(p.split()) for p in (
     "sprint zone", "group ride", "tri bars", "ftp test", "road bike", "power meter", "heart rate", "urgent care", "stop sign", "red light",
 ))  # fmt: skip
 
+TITLES = (("road", "to", "5"), ("road", "to", "five"))  # the user's series names: never split
+
 # Costs, in the same made-up unit throughout. A caption costs PAGE, so a break has to earn its place.
 PAGE = 3.0
 NEVER = 12.0  # breaking here reads as a mistake
+TITLE = 20.0  # worse still: the middle of a series name
 LONE_WORD = 7.0
 SENTENCE = 16.0  # running past a full stop
 COMMA = 6.0
@@ -152,6 +155,8 @@ def _split_cost(items: list[Word], words: list[str], i: int) -> float:
     """Grammar cost of a break between word i and word i + 1; negative = a natural place to breathe."""
     a, b = words[i], words[i + 1]
     after = words[i + 2] if i + 2 < len(words) else ""
+    if any(tuple(words[k : k + len(t)]) == t for t in TITLES for k in range(max(0, i + 2 - len(t)), i + 1)):
+        return TITLE
     if (a, b) in PHRASES or items[i + 1].raw[:1] in ("'", "’", ",", ".", "-"):  # Whisper splits "y 'all" and "10 ,000"
         return NEVER
     if _number(a):
@@ -279,7 +284,7 @@ def paginate(items: list[Word], max_words: int, max_chars: int, *, speed: float 
                 inside += join[first]
             until = items[end].start if end < n else items[end - 1].end + 0.25
             up = (until - items[first].start) / speed
-            cost = PAGE + inside + (cut[end - 1] if end < n else 0.0) 
+            cost = PAGE + inside + (cut[end - 1] if end < n else 0.0)
             cost += 10.0 * max(0.0, READABLE - up) + 25.0 * max(0.0, FLASH - up) + 100.0 * max(0.0, BLINK - up)
             if count == 1:
                 alone = (first == 0 or sure[first - 1]) and sure[end - 1]

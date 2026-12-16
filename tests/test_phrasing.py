@@ -39,6 +39,12 @@ class BreakTests(unittest.TestCase):
         for kept in ("Owen Button", "400 watts", "twelve minutes", "sprint zone"):
             self.assertTrue(any(kept in c for c in caps), f"{kept}: {caps}")
 
+    def test_the_series_name_stays_whole(self):
+        for text in ("the goal is five episode 1 of Road to 5 watts per kilo is me failing a workout",
+                     "this is episode two of road to five watts per kilo this is how we're doing this week"):
+            caps = captions(run(text))
+            self.assertTrue(any("road to 5" in c.lower() or "road to five" in c for c in caps), caps)
+
     def test_no_lone_leftover(self):
         self.assertGreater(len(captions(run("it's time to wake up my roommate"), 6, 32)[-1].split()), 1)
 
