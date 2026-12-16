@@ -29,7 +29,7 @@ from typing import Any
 
 from . import vision
 from .config import Project
-from .util import ReelsError, clamp, log, read_json, write_json
+from .util import ReelsError, clamp, log, read_json, slugify, write_json
 
 KEYS = {"name", "at", "for", "x", "y", "pick"}
 W, H = 1080, 1920  # the template's frame; every size below is in its pixels
@@ -473,6 +473,9 @@ def _tag(project: Project, segs: list, sg: Any, base: int, clip: Any, raw: Any, 
     if len(name) > MAX_CHARS:
         errors.append(f"{where}: '{name}' is too long — a first name, {MAX_CHARS} characters at most")
         return None
+    if not name.isprintable() or "/" in name or "\\" in name:
+        errors.append(f"{where}: {name!r} — a name can't have slashes or control characters")
+        return None
     known = len(errors)
     at = _seconds(raw, "at", None, 0, 600, errors, where)
     secs = _seconds(raw, "for", DEFAULT_SECONDS, MIN_SECONDS, MAX_SECONDS, errors, where)
@@ -628,7 +631,7 @@ def preview(project: Project, plan_path: str | Path, at: float | None = None) ->
         stage(project, {**built, "segs": shown, "loop": None}, staging, use_cache=True)
         write_json(staging / "props.json", built["props"])
         for t, (a, b) in zip(tags, spans):
-            clip = out_dir / f"{a / fps:06.2f}s-{t['name'].replace(' ', '-')}.mp4"
+            clip = out_dir / f"{a / fps:06.2f}s-{slugify(t['name'])}.mp4"
             cmd = [str(binary), "render", "src/index.ts", "CyclingReel", str(clip), f"--props={staging / 'props.json'}", f"--public-dir={staging}",
                    f"--frames={a}-{b - 1}", "--codec=h264", "--crf=18", "--pixel-format=yuv420p", "--color-space=bt709", "--muted", "--log=error"]  # fmt: skip
             browser = os.environ.get("REELS_BROWSER") or project.cfg("render", "browserExecutable")

@@ -215,7 +215,8 @@ class PlanTests(unittest.TestCase):
 
     def test_mistakes_are_plan_problems(self):
         for tags, word in (([{"at": 1, "x": 0.5, "y": 0.5}], "name"), ([self.tag(x=2)], "x must be"), ([self.tag(who=1)], "unknown field"),
-                           ([self.tag(at=9)], "past the end"), ([self.tag(name="a very long name indeed")], "too long"), ("owen", "must be a list")):  # fmt: skip
+                           ([self.tag(at=9)], "past the end"), ([self.tag(name="a very long name indeed")], "too long"),
+                           ([self.tag(name="../../owen")], "slashes"), ([self.tag(name="..\\owen")], "slashes"), ([self.tag(name="ow\x00en")], "slashes"), ("owen", "must be a list")):  # fmt: skip
             with self.subTest(word), self.assertRaisesRegex(ReelsError, word):
                 self.build(tags)
         with self.assertRaisesRegex(ReelsError, "not on the plan"):
