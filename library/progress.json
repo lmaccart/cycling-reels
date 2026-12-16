@@ -8,6 +8,31 @@
         "weightKg": 78.0,
         "source": "user"
       }
+    ],
+    "episodes": [
+      {
+        "date": "2026-11-03",
+        "kind": "failed",
+        "episode": 1
+      },
+      {
+        "date": "2026-11-19",
+        "kind": "normal",
+        "episode": 2
+      },
+      {
+        "date": "2026-12-02",
+        "kind": "crash"
+      },
+      {
+        "date": "2026-12-10",
+        "kind": "normal",
+        "episode": 5
+      },
+      {
+        "date": "2026-12-16",
+        "kind": "bonus"
+      }
     ]
   }
 }

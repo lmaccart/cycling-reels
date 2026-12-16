@@ -128,9 +128,11 @@ export type ProgressBar = {
   goalText: string;
   unit: string;
   note: string;
-  /** 0 = no fill animation (first entry). */
+  /** Frames of draw-on and dot roll after the fade-in; 0 = drawn complete (a very short clip). */
   fillFrames: number;
   asOf: string;
+  /** Episodes and events up to asOf, oldest first. fill is the W/kg on that day, on the same 0..1 scale. */
+  marks: { kind: 'normal' | 'failed' | 'crash' | 'bonus'; label: string; fill: number }[];
 };
 
 /** A chart drawn by the template. Numbers are the user's own (typed in the plan) or from their Strava ride. */

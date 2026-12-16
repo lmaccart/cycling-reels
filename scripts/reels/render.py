@@ -2158,7 +2158,9 @@ def check_plan(project: Project, plan_path: str | Path) -> dict:
             src = "strava" if st.get("source") == "strava" else "gps"
             log(f"  {src}: \"{st['label']}\" {shown} {st['unit']}{' (live)' if st.get('live') else ''}  {st['startFrame'] / fps:.1f}-{st['endFrame'] / fps:.1f}s")
     for b in props.get("progress") or []:
-        log(f"  progress: \"{b['label']}\" {b['value']:.2f} {b['unit']} (entry {b['asOf']}), {b['goalText']}, {b['note'] or 'no to-go note'}  "
+        marks = ", ".join(m["label"] if m["label"] == m["kind"] or m["kind"] == "normal" else f"{m['label']} {m['kind']}" for m in b["marks"])
+        log(f"  progress: {b['value']:.2f} {b['unit']} (entry {b['asOf']}), {b['goalText']}, {b['note'] or 'no to-go note'}, "
+            f"marks: {marks or 'none'}{', label ' + repr(b['label']) if b['label'] else ''}  "
             f"{b['startFrame'] / fps:.1f}-{b['endFrame'] / fps:.1f}s")
     for line in exhibit_lines(built):
         log(line)

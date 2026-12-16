@@ -862,10 +862,12 @@ def cmd_exhibits(project: Project, args) -> int:
 
 
 def cmd_progress(project: Project, args) -> int:
-    from .progress import print_progress, set_entry
+    from .progress import print_progress, set_entry, set_mark
 
     if args.progress_cmd == "set":
         set_entry(project, ftp=args.ftp, weight=args.weight, date=args.date, goal=args.goal)
+    elif args.progress_cmd == "mark":
+        set_mark(project, date=args.date, episode=args.episode, kind=args.kind, remove=args.remove)
     print_progress(project)
     return 0
 
@@ -1162,7 +1164,9 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("plan")
     r.add_argument("--at", type=float, help="reel seconds (default: one frame per exhibit)")
 
-    s = sub.add_parser("progress", help="series progress bar (road to 5 W/kg): the FTP and weight the user gave, by date")
+    from .progress import MARK_KINDS
+
+    s = sub.add_parser("progress", help="series progress bridge (road to 5 W/kg): the FTP and weight the user gave, and the episodes, by date")
     s.set_defaults(fn=cmd_progress, progress_cmd="show")
     psub = s.add_subparsers(dest="progress_cmd")
     r = psub.add_parser("set", help="log the user's FTP and weight for a date (replaces that date's entry)")
@@ -1170,7 +1174,12 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--weight", type=float, help="weight in kg, as the user gave it")
     r.add_argument("--date", help="YYYY-MM-DD (default: today)")
     r.add_argument("--goal", type=float, help="goal W/kg (default 5)")
-    psub.add_parser("show", help="the logged entries")
+    r = psub.add_parser("mark", help="log an episode (or a crash) as a small mark on the bridge")
+    r.add_argument("--episode", type=int, help="episode number (leave out for a crash or a bonus episode)")
+    r.add_argument("--date", required=True, help="YYYY-MM-DD: the recording date, same as the plan's asOf; later asOf dates show it")
+    r.add_argument("--kind", choices=MARK_KINDS, default="normal", help="what happened (default: normal)")
+    r.add_argument("--remove", action="store_true", help="take the mark out again")
+    psub.add_parser("show", help="the logged entries and marks")
 
     s = sub.add_parser("review", help="weekly learning: review evidence, record feedback/experiments, close a scheduled batch")
     s.add_argument("--week", help="date in the batch week, YYYY-MM-DD (default: current local week)")
